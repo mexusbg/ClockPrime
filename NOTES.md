@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.13.8
+- New group is a header button next to + on the Alarms tab, so it is one tap away however long the list is; the row at the end of the list is gone.
+- The + buttons on Alarms and World are flat, like the other header buttons.
+
 ## 0.13.7
 - First release with the 0.13.6 changes below (0.13.6 was tagged but not released).
 - Dragging a group stops auto-scrolling at the top and bottom of the list.

@@ -116,7 +116,8 @@ public class MainActivity extends Activity {
         if(selecting)appHeader.addView(iconButton("close",tr(R.string.end_selection),false,()->{selection.clear();updateSelectionUi();}));
         LinearLayout title=column();title.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);TextView brand=text(selecting?groupLabel(selection.group):"ClockPrime",11,MUTED);brand.setLetterSpacing(.05f);title.addView(brand);TextView heading=text(selecting?quantity(R.plurals.selected_count,selection.ids.size()):tabLabel(tab),selecting?24:30,TEXT);heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.addView(heading);appHeader.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         if(selecting)appHeader.addView(iconButton(allSelected()?"none":"all",tr(allSelected()?R.string.deselect_all:R.string.select_all,groupLabel(selection.group)),false,()->{List<JSONObject> scope=store.objects("alarms").stream().filter(a->a.optString("group").equals(selection.group)).collect(java.util.stream.Collectors.toList());boolean all=scope.stream().allMatch(a->selection.ids.contains(a.optInt("id")));selection.ids.clear();if(!all)for(JSONObject a:scope)selection.ids.add(a.optInt("id"));updateSelectionUi();}));
-        else {if(tab.equals("Alarms"))appHeader.addView(iconButton("plus",tr(R.string.add_alarm),true,()->alarmEditor(null,null)));if(tab.equals("World"))appHeader.addView(iconButton("plus",tr(R.string.add_city),true,this::addCity));appHeader.addView(iconButton("settings",tr(R.string.settings),false,this::settings));}
+        else {// New group sits beside + (new alarm) so it stays one tap away however long the list is.
+            if(tab.equals("Alarms")){appHeader.addView(iconButton("plus",tr(R.string.add_alarm),false,()->alarmEditor(null,null)));appHeader.addView(iconButton("group",tr(R.string.new_group),false,()->groupName(null)));}if(tab.equals("World"))appHeader.addView(iconButton("plus",tr(R.string.add_city),false,this::addCity));appHeader.addView(iconButton("settings",tr(R.string.settings),false,this::settings));}
     }
     boolean allSelected(){return !selection.ids.isEmpty()&&store.objects("alarms").stream().filter(a->a.optString("group").equals(selection.group)).allMatch(a->selection.ids.contains(a.optInt("id")));}
     final android.window.OnBackInvokedCallback selectionBack=()->{selection.clear();updateSelectionUi();};boolean backRegistered;
@@ -208,7 +209,6 @@ public class MainActivity extends Activity {
             }
             gap(body,8);groupExtras.addAll(memberViews);groupExtras.add(body.getChildAt(body.getChildCount()-1));
         }
-        LinearLayout add=row();add.setGravity(Gravity.CENTER);add.addView(icon("group",MINT,20));TextView newGroup=text(tr(R.string.new_group),13,MINT);newGroup.setPaddingRelative(dp(8),0,0,0);add.addView(newGroup);add.setBackground(ripple(Color.TRANSPARENT,14));add.setMinimumHeight(dp(48));add.setContentDescription(tr(R.string.new_group));add.setOnClickListener(v->groupName(null));groupControls.add(add);body.addView(add);
 
     }
     String healthSnapshot="";
