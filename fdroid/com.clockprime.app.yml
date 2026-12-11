@@ -18,7 +18,7 @@ Repo: https://github.com/mexusbg/ClockPrime.git
 Builds:
   - versionName: 0.13.8
     versionCode: 45
-    commit: v0.13.8
+    commit: f0293add1b44bfcefe07c0e1a27f11a552368c73
     subdir: app
     gradle:
       - yes
