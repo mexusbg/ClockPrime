@@ -71,4 +71,6 @@ jobs:
         if: always()
         with:
           name: smoke-tests
-          path: smoke-tests.txt
+          path: |
+            smoke-tests.txt
+            logcat.txt

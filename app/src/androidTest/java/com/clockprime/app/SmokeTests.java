@@ -28,7 +28,7 @@ public class SmokeTests extends Instrumentation {
     /** Polls up to 15 s: broadcasts from notification actions arrive later on slow emulators (CI) than a fixed sleep allows. */
     void waitFor(java.util.function.BooleanSupplier done){for(long end=SystemClock.elapsedRealtime()+15000;SystemClock.elapsedRealtime()<end;SystemClock.sleep(200)){boolean[] ok={false};main(()->ok[0]=done.getAsBoolean());if(ok[0])break;}waitForIdleSync();}
     void restoreLead(){if(leadBackup==-2)return;ClockSettings lead=new ClockSettings(context);if(leadBackup<0)lead.prefs.edit().remove("upcoming_minutes").commit();else lead.put("upcoming_minutes",leadBackup);leadBackup=-2;}
-    void check(boolean value,String message){if(!value)throw new AssertionError(message);results.add("PASS "+message);}
+    void check(boolean value,String message){if(!value){android.util.Log.e("SmokeTests","FAIL "+message);throw new AssertionError(message);}results.add("PASS "+message);android.util.Log.i("SmokeTests","PASS "+message);}
     void main(Runnable block){java.util.concurrent.atomic.AtomicReference<Throwable> error=new java.util.concurrent.atomic.AtomicReference<>();runOnMainSync(()->{try{block.run();}catch(Throwable e){error.set(e);}});if(error.get()!=null)throw new AssertionError(error.get());}
     @Override public void onStart(){
         if(qaAlarmIn!=null){scheduleQaAlarm();return;}

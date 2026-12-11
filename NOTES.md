@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.13.7
+- First release with the 0.13.6 changes below (0.13.6 was tagged but not released).
+- Dragging a group stops auto-scrolling at the top and bottom of the list.
+
 ## 0.13.6
 - Ring screen in landscape: the time sits beside the alarm card, so Snooze and Dismiss are always on screen.
 - Hold a group header and drag it to reorder groups (General included); the alarms fold away while dragging. TalkBack offers Move up / Move down.

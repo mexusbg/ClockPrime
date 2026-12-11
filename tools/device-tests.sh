@@ -10,5 +10,9 @@ adb wait-for-device
 adb install -r "$app"
 adb install -r "$tests"
 adb shell pm grant com.clockprime.app android.permission.POST_NOTIFICATIONS
-adb shell am instrument -w com.clockprime.app.test/com.clockprime.app.SmokeTests | tee smoke-tests.txt
+adb logcat -c || true
+# A hung run would otherwise print nothing (am instrument -w reports only at the end): cap it and keep the log, where every check is logged as it passes.
+timeout 900 adb shell am instrument -w com.clockprime.app.test/com.clockprime.app.SmokeTests | tee smoke-tests.txt || true
+adb logcat -d -v time > logcat.txt || true
+grep "SmokeTests" logcat.txt | tail -n 5 || true
 grep -q "CHECKS PASSED" smoke-tests.txt

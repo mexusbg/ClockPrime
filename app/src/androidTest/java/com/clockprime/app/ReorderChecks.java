@@ -48,13 +48,13 @@ final class ReorderChecks {
             t.main(()->{View card=null;for(View v:main.groupExtras)if(v.getTag()!=null&&v.getTag().toString().startsWith("alarm-"))card=v;
                 t.check(card!=null&&card.getVisibility()==View.GONE,"Alarms fold away while a group is dragged");
                 View ha=main.body.findViewWithTag("group-"+A);float target=GroupDrag.layoutTop(ha)+2;long down=SystemClock.uptimeMillis();
-                MotionEvent move=MotionEvent.obtain(down,down,MotionEvent.ACTION_MOVE,0,target,0);main.groupDrag.touch(move);move.recycle();});
-            t.waitForIdleSync();
-            t.main(()->{long now=SystemClock.uptimeMillis();MotionEvent up=MotionEvent.obtain(now,now,MotionEvent.ACTION_UP,0,0,0);main.groupDrag.touch(up);up.recycle();
+                MotionEvent move=MotionEvent.obtain(down,down,MotionEvent.ACTION_MOVE,0,target,0);main.groupDrag.touch(move);move.recycle();
+                // Release right away: waiting for idle could hang on a slow emulator if a frame callback is running.
+                long now=SystemClock.uptimeMillis();MotionEvent up=MotionEvent.obtain(now,now,MotionEvent.ACTION_UP,0,0,0);main.groupDrag.touch(up);up.recycle();
                 List<String> order=new ClockStore(t.context).groups();
                 t.check(order.indexOf(B)>=0&&order.indexOf(B)<order.indexOf(A)&&main.groupDrag==null,"Dragging a group header above another saves the new order: "+order);
-                View card=null;for(View v:main.groupExtras)if(v.getTag()!=null&&v.getTag().toString().startsWith("alarm-"))card=v;
-                t.check(card!=null&&card.getVisibility()==View.VISIBLE&&main.groupHeaders.indexOf(main.body.findViewWithTag("group-"+B))<main.groupHeaders.indexOf(main.body.findViewWithTag("group-"+A)),"After the drop the groups unfold in their new order");});
+                View shown=null;for(View v:main.groupExtras)if(v.getTag()!=null&&v.getTag().toString().startsWith("alarm-"))shown=v;
+                t.check(shown!=null&&shown.getVisibility()==View.VISIBLE&&main.groupHeaders.indexOf(main.body.findViewWithTag("group-"+B))<main.groupHeaders.indexOf(main.body.findViewWithTag("group-"+A)),"After the drop the groups unfold in their new order");});
         }finally{
             t.main(()->{main.finish();ClockStore s=new ClockStore(t.context);s.removeGroup(A);s.removeGroup(B);s.orderGroups(saved);s.save(false);});t.waitForIdleSync();
         }

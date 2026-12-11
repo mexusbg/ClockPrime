@@ -17,7 +17,8 @@ import java.util.Map;
 final class GroupDrag implements ViewTreeObserver.OnPreDrawListener {
     final MainActivity m;final View dragged;final List<View> headers;final Map<View,Float> moved=new HashMap<>();
     final ViewTreeObserver observer;final Drawable background;final float grab;float lastY;int speed;boolean settled,active=true;
-    final Runnable scroller=new Runnable(){public void run(){if(!active||speed==0)return;m.contentScroll.scrollBy(0,speed);reorder();m.contentScroll.postOnAnimation(this);}};
+    // Stops at either end of the list, so no frame callback keeps running while nothing can move; the next finger move restarts it.
+    final Runnable scroller=new Runnable(){public void run(){if(!active||speed==0)return;if(!m.contentScroll.canScrollVertically(speed)){speed=0;return;}m.contentScroll.scrollBy(0,speed);reorder();m.contentScroll.postOnAnimation(this);}};
 
     GroupDrag(MainActivity m,View header,float rawY){
         this.m=m;dragged=header;headers=new ArrayList<>(m.groupHeaders);lastY=rawY;
@@ -67,7 +68,7 @@ final class GroupDrag implements ViewTreeObserver.OnPreDrawListener {
     void edgeScroll(){
         int[] at=new int[2];m.contentScroll.getLocationOnScreen(at);int edge=m.dp(56),top=at[1],bottom=top+m.contentScroll.getHeight();
         int next=lastY<top+edge?-m.dp(8):lastY>bottom-edge?m.dp(8):0;
-        boolean start=speed==0&&next!=0;speed=next;if(start)m.contentScroll.postOnAnimation(scroller);
+        if(next!=0&&!m.contentScroll.canScrollVertically(next))next=0;boolean start=speed==0&&next!=0;speed=next;if(start)m.contentScroll.postOnAnimation(scroller);
     }
 
     /** Saves the new order (if any) and rebuilds the list, which unfolds the groups again. */
