@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
     int BG,CARD,TEXT,MUTED,MINT,GOLD,LINE,SOFT,ON_ACCENT;boolean dark;
     ScrollView contentScroll;LinearLayout appHeader,bottomBar;String renderedTab="";int savedScroll;
     final Map<Integer,AlarmRowViews> alarmViews=new HashMap<>();final List<View> groupControls=new ArrayList<>();
+    /** Group headers in display order and the views that fold away while one is dragged ({@link GroupDrag}). */
+    final List<View> groupHeaders=new ArrayList<>(),groupExtras=new ArrayList<>();GroupDrag groupDrag;float pressY;
     static class AlarmRowViews {LinearLayout card;CheckBox check;Switch toggle;String group;}
     Palette palette;
     void applyPalette(){Palette p=new Palette(this);palette=p;dark=p.dark;BG=p.bg;CARD=p.card;TEXT=p.text;MUTED=p.muted;MINT=p.accent;GOLD=p.gold;LINE=p.line;SOFT=p.soft;ON_ACCENT=p.onAccent;}
@@ -147,7 +149,7 @@ public class MainActivity extends Activity {
     }
     void render(){
         int offset=contentScroll==null?savedScroll:(tab.equals(renderedTab)?contentScroll.getScrollY():0);savedScroll=0;renderedTab=tab;
-        store=new ClockStore(this);snapshot=store.data.toString();formatSnapshot=formatKey();ticks.clear();alarmViews.clear();groupControls.clear();timerInput=null;timerName=null;
+        store=new ClockStore(this);snapshot=store.data.toString();formatSnapshot=formatKey();if(groupDrag!=null)groupDrag.finish(false);ticks.clear();alarmViews.clear();groupControls.clear();groupHeaders.clear();groupExtras.clear();timerInput=null;timerName=null;
         root=column();int[] colors=dark?new int[]{Color.rgb(24,38,63),BG,Color.rgb(19,24,36)}:new int[]{Color.rgb(231,240,255),Color.rgb(248,250,254),Color.rgb(235,239,250)};
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors));root.setPadding(dp(20),0,dp(20),0);root.setForceDarkAllowed(false);
         root.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets a=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());v.setPadding(dp(20)+a.left,a.top,dp(20)+a.right,Math.max(a.bottom,ime.bottom));return insets;});setContentView(LocaleText.direction(root));
@@ -172,7 +174,7 @@ public class MainActivity extends Activity {
     void alarms(){
         selection.ids.removeIf(id->{JSONObject a=store.find("alarms",id);return a==null||!a.optString("group").equals(selection.group);});
         healthCard();
-        if(store.objects("alarms").isEmpty()&&store.list("groups").length()==0){LinearLayout c=card();c.addView(text(tr(R.string.empty_title),22,TEXT));c.addView(text(tr(R.string.empty_description),14,MUTED));}
+        if(store.objects("alarms").isEmpty()&&store.groups().size()<2){LinearLayout c=card();c.addView(text(tr(R.string.empty_title),22,TEXT));c.addView(text(tr(R.string.empty_description),14,MUTED));}
         for(String group:store.groups()){
             List<JSONObject> members=new ArrayList<>();for(JSONObject a:store.objects("alarms"))if(a.optString("group").equals(group))members.add(a);
             members.sort(Comparator.comparingInt(a->a.optInt("hour")*60+a.optInt("minute")));boolean folded=store.collapsed(group);long enabled=members.stream().filter(a->a.optBoolean("enabled")).count();
@@ -181,8 +183,18 @@ public class MainActivity extends Activity {
             LinearLayout groupHeader=column();groupHeader.setTag("group-"+group);groupHeader.setPadding(dp(4),dp(16),dp(4),dp(4));LinearLayout h=row(),heading=row();
             ImageView chevron=icon("right",MUTED,20);chevron.setRotation(folded?0:rtl()?-90:90);heading.addView(chevron);LinearLayout name=column();name.setPaddingRelative(dp(8),0,0,0);TextView title=text(label,18,TEXT);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);name.addView(title);name.addView(text(tr(R.string.group_count,quantity(R.plurals.alarm_count,members.size()),enabled),11,MUTED));JSONObject next=members.stream().filter(a->a.optBoolean("enabled")&&a.optLong("next")>System.currentTimeMillis()).min(Comparator.comparingLong(a->a.optLong("next"))).orElse(null);name.addView(text(next==null?tr(R.string.no_upcoming):tr(R.string.next_alarm,date(next.optLong("next"))),11,MUTED));heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));heading.setBackground(ripple(Color.TRANSPARENT,12));heading.setContentDescription(tr(folded?R.string.expand_group:R.string.collapse_group,label));heading.setFocusable(true);
             heading.setOnClickListener(v->{boolean collapse=!store.collapsed(group);android.transition.TransitionManager.beginDelayedTransition(body,new android.transition.AutoTransition().setDuration(180));for(View member:memberViews)member.setVisibility(collapse?View.GONE:View.VISIBLE);chevron.animate().rotation(collapse?0:rtl()?-90:90).setDuration(180).start();heading.setContentDescription(tr(collapse?R.string.expand_group:R.string.collapse_group,label));store.collapse(group,collapse);store.save(false);snapshot=store.data.toString();});h.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+            // Hold and drag a header to reorder the groups; TalkBack gets Move up / Move down instead.
+            // Clicks and long clicks still go through the view itself; this only follows the finger once a drag started.
+            //noinspection ClickableViewAccessibility
+            heading.setOnTouchListener((v,e)->{if(groupDrag==null){pressY=e.getRawY();return false;}return groupDrag.touch(e);});
+            heading.setOnLongClickListener(v->{if(selection.group!=null||groupHeaders.size()<2)return false;v.setPressed(false);groupDrag=new GroupDrag(this,groupHeader,pressY);return true;});
+            heading.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(View v,android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(v,info);int at=store.groups().indexOf(group);
+                    if(at>0)info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.move_group_up,tr(R.string.move_group_up)));
+                    if(at<store.groups().size()-1)info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.move_group_down,tr(R.string.move_group_down)));}
+                @Override public boolean performAccessibilityAction(View v,int action,Bundle args){if(action==R.id.move_group_up||action==R.id.move_group_down){moveGroup(group,action==R.id.move_group_up?-1:1);return true;}return super.performAccessibilityAction(v,action,args);}});
             View gear=iconButton("more",tr(R.string.manage_group,label),false,()->groupActions(group));h.addView(gear);groupControls.add(gear);groupHeader.addView(h);
-            body.addView(groupHeader);
+            body.addView(groupHeader);groupHeaders.add(groupHeader);
             for(JSONObject a:members){
                 int id=a.optInt("id");LinearLayout c=card();c.setPadding(dp(14),dp(8),dp(14),dp(8));LinearLayout.LayoutParams compact=(LinearLayout.LayoutParams)c.getLayoutParams();compact.setMargins(0,dp(4),0,dp(4));memberViews.add(c);c.setVisibility(folded?View.GONE:View.VISIBLE);c.setTag("alarm-"+id);LinearLayout r=row();LinearLayout words=column();TextView time=mono(LocaleText.alarmTime(this,a.optInt("hour"),a.optInt("minute")),28);time.setPadding(0,0,0,dp(2));words.addView(time);words.addView(text(tr(R.string.alarm_subtitle,a.optString("name",tr(R.string.alarm)),Schedule.describe(this,a)),12,MUTED));
                 if(a.optBoolean("enabled")){String note=date(a.optLong("next"));if(a.optBoolean("snoozed"))note=tr(R.string.snoozed_time,note);else if(a.optBoolean("postponed"))note=tr(R.string.postponed_time,note);if(a.optString("skipDate").compareTo(LocalDate.now().toString())>=0)note=a.optBoolean("paused")?tr(R.string.paused_card,note):tr(R.string.skipped_time,note);words.addView(text(note,11,MINT));}
@@ -194,7 +206,7 @@ public class MainActivity extends Activity {
                 AlarmRowViews views=new AlarmRowViews();views.card=c;views.check=check;views.toggle=toggle;views.group=group;alarmViews.put(id,views);
                 c.setOnClickListener(v->{if(selection.group!=null)selectAlarm(group,id);else alarmEditor(a,group);});c.setOnLongClickListener(v->{selectAlarm(group,id);return true;});
             }
-            gap(body,8);
+            gap(body,8);groupExtras.addAll(memberViews);groupExtras.add(body.getChildAt(body.getChildCount()-1));
         }
         LinearLayout add=row();add.setGravity(Gravity.CENTER);add.addView(icon("group",MINT,20));TextView newGroup=text(tr(R.string.new_group),13,MINT);newGroup.setPaddingRelative(dp(8),0,0,0);add.addView(newGroup);add.setBackground(ripple(Color.TRANSPARENT,14));add.setMinimumHeight(dp(48));add.setContentDescription(tr(R.string.new_group));add.setOnClickListener(v->groupName(null));groupControls.add(add);body.addView(add);
 
@@ -254,6 +266,7 @@ public class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle(tr(R.string.pause_for_rings)).setItems(labels,(x,i)->{for(JSONObject a:store.objects("alarms"))if(a.optString("group").equals(group)&&a.optBoolean("enabled"))store.pauseRings(a,counts[i]);commit();}).show();}
         }).show();
     }
+    void moveGroup(String group,int by){List<String> order=store.groups();int at=order.indexOf(group),to=at+by;if(at<0||to<0||to>=order.size())return;Collections.swap(order,at,to);store.orderGroups(order);commit();}
     void groupMutate(String group,int action,int minutes){
         if(action==8)store.removeGroup(group);
         else for(JSONObject a:store.objects("alarms"))if(a.optString("group").equals(group)){if(action==1&&!a.optBoolean("enabled"))store.enable(a,true);if(action==2)store.enable(a,false);if(action==4)store.skipOnce(a);if(action==9)store.restoreSkips(a);}
@@ -264,10 +277,13 @@ public class MainActivity extends Activity {
     static int[] seriesTimes(int start,int end,int count){int span=Math.floorMod(end-start,1440);if(span==0)span=60;int[] out=new int[count];for(int i=0;i<count;i++)out[i]=Math.floorMod(start+Math.round(span*i/(float)(count-1)),1440);return out;}
     /** Settings a new alarm starts from: the schedule, sound, dismiss and snooze choices of the last saved alarm. */
     static JSONObject template(JSONObject a){JSONObject t=new JSONObject();for(String k:List.of("days","repeat","every","monthDay","skipHolidays","tone","sound","vibrate","snoozeMinutes","snoozeLimit","challenge","difficulty","autoDelete"))if(a.has(k))ClockStore.put(t,k,a.opt(k));return t;}
+    /** How long a new alarm starts from the last saved one's settings; later it starts from the defaults (a once alarm days later should not inherit Mon–Fri). */
+    static final long TEMPLATE_MS=5*60_000L;
+    static JSONObject freshTemplate(ClockStore store){long age=System.currentTimeMillis()-store.data.optLong("alarmTemplateAt");return age>=0&&age<TEMPLATE_MS?store.data.optJSONObject("alarmTemplate"):null;}
     void alarmEditor(JSONObject original,String group){
         LinearLayout content=column();content.setBackgroundColor(CARD);content.setPadding(dp(18),dp(8),dp(18),dp(8));ScrollView scroll=new ScrollView(this);scroll.addView(content);
         LocalTime now=LocalTime.now().plusMinutes(1);TimeEntry entry=new TimeEntry(false,new int[]{original==null?now.getHour():original.optInt("hour"),original==null?now.getMinute():original.optInt("minute"),0});editingTime=entry;content.addView(entry);
-        JSONObject template=store.data.optJSONObject("alarmTemplate");JSONObject source=restoringDraft!=null?restoringDraft:original!=null?original:template!=null?Schedule.copy(template):new JSONObject();editingId=original==null?-1:original.optInt("id");
+        JSONObject template=freshTemplate(store);JSONObject source=restoringDraft!=null?restoringDraft:original!=null?original:template!=null?Schedule.copy(template):new JSONObject();editingId=original==null?-1:original.optInt("id");
         EditText name=field(tr(R.string.alarm_name),source.optString("name"));editingName=name;LinearLayout.LayoutParams nameSpace=new LinearLayout.LayoutParams(-1,-2);nameSpace.setMargins(0,dp(4),0,dp(8));content.addView(captioned(name,tr(R.string.alarm_name)),nameSpace);
         AlarmGroupField picker=new AlarmGroupField(this,source.optString("group",group==null?"":group));editingGroup=picker;if(restoringDraft!=null){picker.newGroup=source.optBoolean("draftGroup");picker.refresh();}content.addView(picker);gap(content,8);
         AlarmOptions options=new AlarmOptions(this,content,source);editingOptions=options;
@@ -286,7 +302,7 @@ public class MainActivity extends Activity {
         final Spinner series=seriesCount;
         if(restoringDraft!=null){entry.setTime(source.optInt("hour"),source.optInt("minute"),false);restoringDraft=null;}
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(original==null?tr(R.string.new_alarm):tr(R.string.edit_alarm)).setView(LocaleText.direction(scroll)).setNegativeButton(tr(R.string.cancel),null).setPositiveButton(tr(R.string.save),null);
-        if(original!=null)builder.setNeutralButton(tr(R.string.delete),(d,w)->removeWithUndo("alarms",original,alarmLabel(original)));AlertDialog dialog=builder.create();alarmDialog=dialog;dialog.setOnShowListener(v->{Button remove=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);if(remove!=null)remove.setTextColor(GOLD);dialog.getButton(-1).setOnClickListener(w->{int[] time;try{time=entry.values();options.validate();JSONObject probe=new JSONObject();ClockStore.put(probe,"hour",time[0]);ClockStore.put(probe,"minute",time[1]);options.write(probe,false);if(Schedule.next(probe,System.currentTimeMillis())==0)throw new IllegalArgumentException(tr(R.string.no_upcoming_schedule));}catch(IllegalArgumentException ex){if(!(ex instanceof TimeWheel.OutOfRange))toast(ex.getMessage());return;}JSONObject a=original==null?new JSONObject():original;if(original==null){ClockStore.put(a,"id",store.id());store.list("alarms").put(a);}ClockStore.put(a,"hour",time[0]);ClockStore.put(a,"minute",time[1]);ClockStore.put(a,"name",name.getText().toString().trim().isEmpty()?tr(R.string.alarm):name.getText().toString().trim());ClockStore.put(a,"group",picker.saveInto(store));options.write(a,false);ClockStore.put(a,"sound",sound.isChecked());ClockStore.put(a,"vibrate",vibration.isChecked());ClockStore.put(a,"missed",false);ClockStore.put(a,"postponed",false);store.enable(a,original==null||a.optBoolean("enabled"));options.applyPause(store,a);ClockStore.put(store.data,"alarmTemplate",template(a));
+        if(original!=null)builder.setNeutralButton(tr(R.string.delete),(d,w)->removeWithUndo("alarms",original,alarmLabel(original)));AlertDialog dialog=builder.create();alarmDialog=dialog;dialog.setOnShowListener(v->{Button remove=dialog.getButton(AlertDialog.BUTTON_NEUTRAL);if(remove!=null)remove.setTextColor(GOLD);dialog.getButton(-1).setOnClickListener(w->{int[] time;try{time=entry.values();options.validate();JSONObject probe=new JSONObject();ClockStore.put(probe,"hour",time[0]);ClockStore.put(probe,"minute",time[1]);options.write(probe,false);if(Schedule.next(probe,System.currentTimeMillis())==0)throw new IllegalArgumentException(tr(R.string.no_upcoming_schedule));}catch(IllegalArgumentException ex){if(!(ex instanceof TimeWheel.OutOfRange))toast(ex.getMessage());return;}JSONObject a=original==null?new JSONObject():original;if(original==null){ClockStore.put(a,"id",store.id());store.list("alarms").put(a);}ClockStore.put(a,"hour",time[0]);ClockStore.put(a,"minute",time[1]);ClockStore.put(a,"name",name.getText().toString().trim().isEmpty()?tr(R.string.alarm):name.getText().toString().trim());ClockStore.put(a,"group",picker.saveInto(store));options.write(a,false);ClockStore.put(a,"sound",sound.isChecked());ClockStore.put(a,"vibrate",vibration.isChecked());ClockStore.put(a,"missed",false);ClockStore.put(a,"postponed",false);store.enable(a,original==null||a.optBoolean("enabled"));options.applyPause(store,a);ClockStore.put(store.data,"alarmTemplate",template(a));ClockStore.put(store.data,"alarmTemplateAt",System.currentTimeMillis());
             int count=series==null?1:series.getSelectedItemPosition()+1;if(count>1){int start=time[0]*60+time[1];int[] times=seriesTimes(start,seriesEnd[0]<0?start+60:seriesEnd[0],count);
                 for(int i=1;i<count;i++){int at=times[i];JSONObject copy=Schedule.copy(a);ClockStore.put(copy,"id",store.id());ClockStore.put(copy,"hour",at/60);ClockStore.put(copy,"minute",at%60);for(String k:List.of("next","skipDate","paused","ringing","snoozed"))copy.remove(k);store.list("alarms").put(copy);store.enable(copy,true);options.applyPause(store,copy);}}
             commit();dialog.dismiss();if(count>1)toast(tr(R.string.series_created,quantity(R.plurals.alarm_count,count)));else if(a.optBoolean("enabled"))toast(alarmSet(a));});});dialog.setOnDismissListener(v->{if(!isChangingConfigurations())options.releaseUnused();});dialog.show();

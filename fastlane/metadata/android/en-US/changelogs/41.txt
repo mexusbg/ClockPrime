@@ -1,0 +1,3 @@
+* Ring screen fits in landscape: Snooze and Dismiss always visible.
+* Hold and drag a group header to reorder groups.
+* A new alarm copies the last one's settings only within 5 minutes.

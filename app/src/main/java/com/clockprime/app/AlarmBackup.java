@@ -40,7 +40,7 @@ final class AlarmBackup {
         if(replace){for(JSONObject a:store.objects("alarms"))store.remove("alarms",a);ClockStore.put(store.data,"groups",new JSONArray());store.data.remove("collapsedGroups");
             JSONArray cities=b.optJSONArray("cities");if(cities!=null)ClockStore.put(store.data,"cities",cities);}
         Set<String> groups=new LinkedHashSet<>();JSONArray existing=store.list("groups");for(int i=0;i<existing.length();i++)groups.add(existing.optString(i));
-        JSONArray backupGroups=b.optJSONArray("groups");if(backupGroups!=null)for(int i=0;i<backupGroups.length();i++)if(!backupGroups.optString(i).isEmpty())groups.add(backupGroups.optString(i));
+        JSONArray backupGroups=b.optJSONArray("groups");if(backupGroups!=null)for(int i=0;i<backupGroups.length();i++)if(replace||!backupGroups.optString(i).isEmpty())groups.add(backupGroups.optString(i));// "" = General's place in a replaced order
         JSONArray backupHolidays=b.optJSONArray("holidays");if(backupHolidays!=null)Holidays.merge(store.data,backupHolidays,b.optJSONObject("holidayLabels"));
         JSONArray alarms=b.optJSONArray("alarms");int added=0;
         for(int i=0;i<alarms.length();i++){JSONObject source=alarms.optJSONObject(i),a=new JSONObject();

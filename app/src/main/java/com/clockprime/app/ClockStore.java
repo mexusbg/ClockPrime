@@ -221,12 +221,20 @@ public final class ClockStore {
             advance(a,System.currentTimeMillis());
         schedule("alarms",a);
     }
-    /** General keeps its legacy key, independent of the display language. */
+    /** General keeps its legacy key, independent of the display language. It comes first unless the user moved it ("" in the stored order). */
     List<String> groups() {
-        List<String> groups=new ArrayList<>();groups.add("");
+        List<String> groups=new ArrayList<>();
         JSONArray named=list("groups");
-        if(named!=null)for(int i=0;i<named.length();i++)if(!named.optString(i).isEmpty())groups.add(named.optString(i));
+        if(named!=null)for(int i=0;i<named.length();i++){String g=named.optString(i);if(!groups.contains(g))groups.add(g);}
+        if(!groups.contains(""))groups.add(0,"");
         return groups;
+    }
+    /** Saves a new display order (from dragging the group headers); unknown names are ignored, missing ones keep their relative order at the end. */
+    void orderGroups(List<String> order) {
+        List<String> current=groups(),next=new ArrayList<>();
+        for(String g:order)if(current.contains(g)&&!next.contains(g))next.add(g);
+        for(String g:current)if(!next.contains(g))next.add(g);
+        put(data,"groups",new JSONArray(next));
     }
     String groupLabel(Context c,String group) {
         if(!group.isEmpty())return group;

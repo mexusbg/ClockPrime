@@ -29,6 +29,8 @@
   <string name="weekdays">Делнични дни</string>
   <string name="group_name">Име на групата</string>
   <string name="rename_group">Преименуване на групата</string>
+  <string name="move_group_up">Премести групата нагоре</string>
+  <string name="move_group_down">Премести групата надолу</string>
   <string name="enter_name">Въведете име</string>
   <string name="group_exists">Групата вече съществува</string>
   <string name="enable_all">Включи всички</string>

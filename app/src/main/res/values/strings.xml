@@ -34,6 +34,9 @@
   <string name="weekdays">Weekdays</string>
   <string name="group_name">Group name</string>
   <string name="rename_group">Rename group</string>
+  <!-- Accessibility actions on a group header; sighted users hold and drag the header instead. -->
+  <string name="move_group_up">Move group up</string>
+  <string name="move_group_down">Move group down</string>
   <string name="enter_name">Enter a name</string>
   <string name="group_exists">Group already exists</string>
   <string name="enable_all">Turn all on</string>

@@ -69,7 +69,9 @@ final class DesignChecks {
                 int value=minute[0].getValue();test.check(value>5&&value<12,"Real finger drag advances minute wheel and snaps to a value");test.check(activity.contentScroll.getScrollY()==scroll[0],"Dragging a wheel does not scroll the surrounding page");
                 minute[0].setValue(59,false);minute[0].surface.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,null);
             });SystemClock.sleep(350);
-            test.main(()->{test.check(minute[0].getValue()==0,"Minute wheel wraps from 59 to 00 through accessibility action");minute[0].surface.performClick();});SystemClock.sleep(400);test.sendStringSync("37");
+            test.main(()->{test.check(minute[0].getValue()==0,"Minute wheel wraps from 59 to 00 through accessibility action");minute[0].surface.performClick();});
+            // Type only once the editor has focus; a slow emulator can take longer than a fixed pause.
+            for(int i=0;i<30;i++){boolean[] ready={false};test.main(()->ready[0]=minute[0].editing&&minute[0].editor.hasFocus());if(ready[0])break;SystemClock.sleep(100);}SystemClock.sleep(200);test.sendStringSync("37");
             test.main(()->{minute[0].editor.onEditorAction(EditorInfo.IME_ACTION_DONE);test.check(activity.timerInput.values()[1]==37,"Tap-to-type accepts keyboard input in the minute wheel");
                 TimeWheel original=activity.timerInput.wheels[1];activity.timerInput.set(new int[]{0,20,0});test.check(activity.timerInput.wheels[1]==original,"Preset animates existing wheels without rebuilding controls");test.check(activity.timerInput.values()[1]==20,"Immediate start after preset commits its target instead of an animation frame");
                 activity.timerInput.wheels[0].setValue(99,false);activity.timerInput.wheels[0].surface.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,null);

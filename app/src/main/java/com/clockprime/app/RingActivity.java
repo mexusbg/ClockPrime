@@ -61,7 +61,9 @@ public class RingActivity extends Activity {
 
     void build(){
         palette();
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Landscape: time on the start side, the cards beside it, so Snooze and Dismiss always fit on screen.
+        boolean wide=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        root=new LinearLayout(this);root.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);root.setGravity(wide?Gravity.CENTER_VERTICAL:Gravity.CENTER_HORIZONTAL);
         int[] colors=dark?new int[]{Color.rgb(28,44,74),bg,Color.rgb(10,15,24)}:new int[]{Color.rgb(226,236,255),bg,Color.rgb(214,226,244)};
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,colors));
         // The keyboard (puzzle answers) pushes the cards up; the halo and date make room for it.
@@ -73,13 +75,14 @@ public class RingActivity extends Activity {
         // Top: pulsing halo, large current time and today's date.
         halo=new FrameLayout(this);GradientDrawable ring=new GradientDrawable();ring.setShape(GradientDrawable.OVAL);ring.setColor((gold&0x00FFFFFF)|0x2E000000);ring.setStroke(dp(2),(gold&0x00FFFFFF)|0x66000000);halo.setBackground(ring);
         haloIcon=new ImageView(this);haloIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);halo.addView(haloIcon,new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.CENTER));
-        LinearLayout.LayoutParams haloLp=new LinearLayout.LayoutParams(dp(96),dp(96));haloLp.setMargins(0,dp(24),0,dp(8));root.addView(halo,haloLp);
-        clock=label("",72,text);clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));clock.setFontFeatureSettings("tnum");clock.setGravity(Gravity.CENTER);clock.setIncludeFontPadding(false);clock.setPadding(0,dp(8),0,0);root.addView(clock);
-        date=label("",16,muted);date.setGravity(Gravity.CENTER);date.setPadding(0,dp(4),0,0);root.addView(date);
-        // Bottom: what is ringing and its actions, within thumb reach.
-        list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        LinearLayout face=root;if(wide){face=new LinearLayout(this);face.setOrientation(LinearLayout.VERTICAL);face.setGravity(Gravity.CENTER);root.addView(face,new LinearLayout.LayoutParams(0,-1,1));}
+        LinearLayout.LayoutParams haloLp=new LinearLayout.LayoutParams(dp(96),dp(96));haloLp.setMargins(0,dp(wide?0:24),0,dp(8));face.addView(halo,haloLp);
+        clock=label("",72,text);clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));clock.setFontFeatureSettings("tnum");clock.setGravity(Gravity.CENTER);clock.setIncludeFontPadding(false);clock.setPadding(0,dp(8),0,0);face.addView(clock);
+        date=label("",16,muted);date.setGravity(Gravity.CENTER);date.setPadding(0,dp(4),0,0);face.addView(date);
+        // Bottom (portrait) or end side (landscape): what is ringing and its actions, within thumb reach.
+        list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setGravity((wide?Gravity.CENTER_VERTICAL:Gravity.BOTTOM)|Gravity.CENTER_HORIZONTAL);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);// Opened without a touch, the scroll view takes focus and Android would draw its grey focus highlight over the cards.
-        scroll.setDefaultFocusHighlightEnabled(false);scroll.setFocusable(false);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        scroll.setDefaultFocusHighlightEnabled(false);scroll.setFocusable(false);scroll.addView(list);LinearLayout.LayoutParams scrollLp=wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1);if(wide)scrollLp.setMarginStart(dp(24));root.addView(scroll,scrollLp);
         root.requestApplyInsets();
     }
 

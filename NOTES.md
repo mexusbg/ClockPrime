@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.13.6
+- Ring screen in landscape: the time sits beside the alarm card, so Snooze and Dismiss are always on screen.
+- Hold a group header and drag it to reorder groups (General included); the alarms fold away while dragging. TalkBack offers Move up / Move down.
+- A new alarm starts from the last saved alarm's settings only within 5 minutes; after that it starts from the defaults.
+
 ## 0.13.5
 - Alarms without a group now live in a built-in "General" group: always first, foldable, with its own next-alarm line and menu; it cannot be renamed or deleted. New alarms start in General, and the Alarm groups widget lists it first.
 - The group menu's delete item now says it also deletes the group's alarms.
