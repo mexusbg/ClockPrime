@@ -27,6 +27,11 @@ final class ReorderChecks {
             s.data.remove("alarmTemplateAt");boolean legacy=MainActivity.freshTemplate(s)==null;
             t.check(fresh&&stale&&legacy,"A new alarm starts from the last one's settings only within 5 minutes");
 
+            String off=ClockStore.groupCount(t.context,7,0),some=ClockStore.groupCount(t.context,7,2),none=ClockStore.groupCount(t.context,0,0);
+            t.check(off.equals(t.context.getString(R.string.group_all_off,t.context.getResources().getQuantityString(R.plurals.alarm_count,7,7)))&&some.contains("2")&&none.equals(t.context.getResources().getQuantityString(R.plurals.alarm_count,0,0)),"A group with no alarm on says all off: "+off+" | "+some+" | "+none);
+            Configuration bulgarian=new Configuration(t.context.getResources().getConfiguration());bulgarian.setLocale(new Locale("bg"));android.content.Context bg=t.context.createConfigurationContext(bulgarian);
+            t.check(ClockStore.groupCount(bg,7,0).equals("7 аларми · няма включени")&&ClockStore.groupCount(bg,1,1).equals("1 аларма · 1 включена")&&ClockStore.groupCount(bg,7,1).equals("7 аларми · 1 включена")&&ClockStore.groupCount(bg,7,2).equals("7 аларми · 2 включени"),"Bulgarian group counts agree in number");
+
             ClockStore g=new ClockStore(t.context);List<String> before=g.groups();
             g.list("groups").put(A);g.list("groups").put(B);
             List<String> order=new ArrayList<>(g.groups());order.remove("");order.add("");g.orderGroups(order);

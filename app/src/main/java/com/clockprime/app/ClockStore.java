@@ -241,6 +241,11 @@ public final class ClockStore {
         String label=c.getString(R.string.general_group);
         return groups().stream().anyMatch(g->g.equalsIgnoreCase(label))?c.getString(R.string.general_group_conflict,label):label;
     }
+    /** "7 alarms · 3 on", "7 alarms · all off", or just "0 alarms" for an empty group. */
+    static String groupCount(Context c,int total,int on) {
+        String count=c.getResources().getQuantityString(R.plurals.alarm_count,total,total);
+        return total==0?count:on==0?c.getString(R.string.group_all_off,count):c.getResources().getQuantityString(R.plurals.group_count,on,count,on);
+    }
     boolean groupNameTaken(Context c,String name,String except) {
         return groups().stream().anyMatch(g->!g.equals(except)&&groupLabel(c,g).equalsIgnoreCase(name));
     }

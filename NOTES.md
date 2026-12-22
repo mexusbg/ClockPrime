@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.13.9
+- A group with no alarm on says "all off" instead of "0 on", in the app and in the Alarm groups widget; an empty group shows only "0 alarms".
+- Bulgarian: "1 включена" for a single alarm that is on.
+
 ## 0.13.8
 - New group is a header button next to + on the Alarms tab, so it is one tap away however long the list is; the row at the end of the list is gone.
 - The + buttons on Alarms and World are flat, like the other header buttons.

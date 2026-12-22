@@ -94,8 +94,13 @@
   <string name="next_alarm">Next alarm · %1$s</string>
   <string name="select_all">Select all alarms in %1$s</string>
   <string name="delete_selection">Only selected alarms in %1$s will be deleted.</string>
-  <!-- Under a group name. %1$s: alarm count from "alarm_count" (e.g. "3 alarms"); %2$d: how many of them are on -->
-  <string name="group_count">%1$s · %2$d on</string>
+  <!-- Under a group name. %1$s: alarm count from "alarm_count" (e.g. "3 alarms"); %2$d: how many of them are on (the plural form follows this number) -->
+  <plurals name="group_count">
+    <item quantity="one">%1$s · %2$d on</item>
+    <item quantity="other">%1$s · %2$d on</item>
+  </plurals>
+  <!-- Under a group name when none of its alarms is on. %1$s: alarm count from "alarm_count" (e.g. "3 alarms") -->
+  <string name="group_all_off">%1$s · all off</string>
   <string name="expand_group">Expand %1$s</string>
   <string name="collapse_group">Collapse %1$s</string>
   <string name="manage_group">Manage %1$s</string>

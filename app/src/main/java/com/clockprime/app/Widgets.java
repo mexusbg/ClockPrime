@@ -281,7 +281,7 @@ final class Widgets {
             int on=(int)members.stream().filter(a->a.optBoolean("enabled")).count();JSONObject next=members.stream().filter(a->a.optBoolean("enabled")&&a.optLong("next")>now).min(Comparator.comparingLong(a->a.optLong("next"))).orElse(null);
             RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.widget_group_row);
             row.setTextViewText(R.id.row_time,label);
-            row.setTextViewText(R.id.row_detail,c.getString(R.string.group_count,c.getResources().getQuantityString(R.plurals.alarm_count,members.size(),members.size()),on)+(next==null?"":" · "+day(c,next.optLong("next"),now)+" "+time(c,next.optLong("next"))));
+            row.setTextViewText(R.id.row_detail,ClockStore.groupCount(c,members.size(),on)+(next==null?"":" · "+day(c,next.optLong("next"),now)+" "+time(c,next.optLong("next"))));
             row.setViewVisibility(R.id.row_switch,members.isEmpty()?View.INVISIBLE:View.VISIBLE);
             row.setCompoundButtonChecked(R.id.row_switch,on>0);row.setContentDescription(R.id.row_switch,label);
             row.setOnCheckedChangeResponse(R.id.row_switch,RemoteViews.RemoteResponse.fromFillInIntent(new Intent().putExtra("group",group)));

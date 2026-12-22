@@ -85,7 +85,11 @@
   <string name="next_alarm">Следваща аларма · %1$s</string>
   <string name="select_all">Избери всички аларми в %1$s</string>
   <string name="delete_selection">Ще бъдат изтрити само избраните аларми в %1$s.</string>
-  <string name="group_count">%1$s · %2$d включени</string>
+  <plurals name="group_count">
+    <item quantity="one">%1$s · %2$d включена</item>
+    <item quantity="other">%1$s · %2$d включени</item>
+  </plurals>
+  <string name="group_all_off">%1$s · няма включени</string>
   <string name="expand_group">Разгъни %1$s</string>
   <string name="collapse_group">Свий %1$s</string>
   <string name="manage_group">Управление на %1$s</string>
