@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.13.10
+- An alarm that could not ring (phone off, or the app was stopped) no longer rings hours late when the app starts again: more than 5 minutes late, it shows a quiet "Missed alarm" notification instead. Timers that ended meanwhile are marked as finished.
+- An alarm that rang without an answer until auto-silence stopped it also leaves a "Missed alarm" notification.
+- Skipping an alarm that was snoozed past midnight no longer skips the next evening's ring as well.
+- The stopwatch keeps counting across a phone restart.
+
 ## 0.13.9
 - A group with no alarm on says "all off" instead of "0 on", in the app and in the Alarm groups widget; an empty group shows only "0 alarms".
 - Bulgarian: "1 включена" for a single alarm that is on.

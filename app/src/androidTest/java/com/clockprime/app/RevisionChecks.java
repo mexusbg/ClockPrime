@@ -54,11 +54,11 @@ final class RevisionChecks {
             t.main(()->{
                 t.check(Arrays.stream(a.getSystemService(NotificationManager.class).getActiveNotifications()).anyMatch(n->n.getId()==1),"Sticky RingService recovers notification from persisted ringing");
                 ClockStore s=new ClockStore(a);JSONObject ring=s.objects("alarms").stream().filter(o->o.optString("name").contains("sticky ring")).findFirst().orElseThrow();
-                ClockStore.put(s.data,"swRunning",true);ClockStore.put(s.data,"swStart",SystemClock.elapsedRealtime());s.save(false);
+                s.data.remove("swWall");ClockStore.put(s.data,"swRunning",true);ClockStore.put(s.data,"swStart",SystemClock.elapsedRealtime());s.save(false);
                 ClockStore.markBootSeen(a);s.restore(false,false);
                 t.check(ring.optBoolean("ringing")&&s.data.optBoolean("swRunning"),"Synthetic boot restore preserves ringing and stopwatch");
                 s.restore(true,false);
-                t.check(!ring.optBoolean("ringing")&&!s.data.optBoolean("swRunning"),"Real reboot restore clears ringing and stopwatch");
+                t.check(!ring.optBoolean("ringing")&&!s.data.optBoolean("swRunning"),"Real reboot restore clears ringing and pauses a stopwatch without a start time");
                 JSONObject leftover=s.find("alarms",ring.optInt("id"));if(leftover!=null)s.remove("alarms",leftover);s.save(false);s.refreshSound();
             });
         }finally{t.main(()->{if(a.alarmDialog!=null)a.alarmDialog.dismiss();a.finish();android.content.SharedPreferences.Editor e=prefs.prefs.edit().clear();for(Map.Entry<String,?> v:backup.entrySet()){Object x=v.getValue();if(x instanceof Integer n)e.putInt(v.getKey(),n);else if(x instanceof Boolean b)e.putBoolean(v.getKey(),b);else if(x instanceof String s)e.putString(v.getKey(),s);}e.commit();});}

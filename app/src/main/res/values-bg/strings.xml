@@ -51,7 +51,7 @@
   <string name="positive_duration">Изберете продължителност над нула</string>
   <string name="timer">Таймер</string>
   <string name="finished">Приключи</string>
-  <string name="finished_offline">Приключи, докато телефонът беше изключен</string>
+  <string name="finished_offline">Приключи, докато ClockPrime не работеше</string>
   <string name="counting_down">Обратно броене</string>
   <string name="pause">Пауза</string>
   <string name="start">Старт</string>
@@ -219,6 +219,10 @@
   <string name="timer_paused">На пауза</string>
   <string name="alarm_replaced_title">Алармата спря</string>
   <string name="alarm_replaced_text">%1$s спря да звъни, когато започна %2$s.</string>
+  <string name="missed_channel">Пропуснати аларми</string>
+  <string name="missed_title">Пропусната аларма</string>
+  <string name="missed_text">%1$s не звънна. Телефонът може да е бил изключен или ClockPrime да е било спряно.</string>
+  <string name="silenced_text">%1$s звъня %2$s без отговор и спря.</string>
   <string name="skipped_channel">Застъпващи се аларми</string>
   <string name="health_title">Алармите може да не се чуят</string>
   <string name="health_volume">Звукът на алармите е на минимум</string>

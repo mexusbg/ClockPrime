@@ -33,7 +33,7 @@ final class HealthChecks {
         }finally{t.main(()->{audio.setStreamVolume(AudioManager.STREAM_ALARM,volume,0);ClockStore s=new ClockStore(t.context);JSONObject a=s.find("alarms",id[0]);if(a!=null)s.remove("alarms",a);s.save();});}
 
         NotificationManager nm=t.context.getSystemService(NotificationManager.class);final String[] saved={null};
-        t.main(()->{ClockStore s=new ClockStore(t.context);JSONObject keep=new JSONObject();for(String k:List.of("swRunning","swStart","swTotal","laps"))if(s.data.has(k))ClockStore.put(keep,k,s.data.opt(k));saved[0]=keep.toString();
+        t.main(()->{ClockStore s=new ClockStore(t.context);JSONObject keep=new JSONObject();for(String k:List.of("swRunning","swStart","swTotal","swWall","laps"))if(s.data.has(k))ClockStore.put(keep,k,s.data.opt(k));saved[0]=keep.toString();
             s.stopwatchReset();s.stopwatchToggle();s.save();s.syncStopwatch();});SystemClock.sleep(500);
         try{
             t.main(()->{Notification n=Arrays.stream(nm.getActiveNotifications()).filter(x->x.getId()==ClockStore.STOPWATCH_ID).map(x->x.getNotification()).findFirst().orElse(null);

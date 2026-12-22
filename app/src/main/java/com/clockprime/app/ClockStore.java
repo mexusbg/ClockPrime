@@ -171,7 +171,7 @@ public final class ClockStore {
     void notifyTimer(JSONObject o){context.getSystemService(NotificationManager.class).notify(o.optInt("id"),timerNotification(o));}
     static final int STOPWATCH_ID=4;
     long stopwatchTime(){return data.optLong("swTotal")+(data.optBoolean("swRunning")?SystemClock.elapsedRealtime()-data.optLong("swStart"):0);}
-    void stopwatchToggle(){put(data,"swTotal",stopwatchTime());put(data,"swStart",SystemClock.elapsedRealtime());put(data,"swRunning",!data.optBoolean("swRunning"));}
+    void stopwatchToggle(){put(data,"swTotal",stopwatchTime());put(data,"swStart",SystemClock.elapsedRealtime());put(data,"swWall",System.currentTimeMillis());put(data,"swRunning",!data.optBoolean("swRunning"));}
     void stopwatchLap(){JSONArray laps=data.optJSONArray("laps");if(laps==null){laps=new JSONArray();put(data,"laps",laps);}laps.put(stopwatchTime());}
     void stopwatchReset(){put(data,"swRunning",false);put(data,"swTotal",0);put(data,"swStart",0);put(data,"laps",new JSONArray());}
     PendingIntent stopwatchAction(String action){
@@ -200,6 +200,8 @@ public final class ClockStore {
         if(!a.optBoolean("enabled"))return;
         long due=Math.max(System.currentTimeMillis(),a.optLong("next"));
         LocalDate skipped=Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault()).toLocalDate();
+        // A snooze past midnight still belongs to the evening before; skipping it must not cost the next ring.
+        if(a.optBoolean("snoozed")&&Schedule.stamp(a,skipped,ZoneId.systemDefault())>due)skipped=skipped.minusDays(1);
         put(a,"ringing",false);put(a,"snoozed",false);put(a,"postponed",false);
         if(!Schedule.repeats(a)){if(autoDelete(a))remove("alarms",a);else {enable(a,false);put(a,"skipDisabled",true);put(a,"skipDate",skipped.toString());}}
         else {put(a,"skipDate",skipped.toString());advance(a,due);schedule("alarms",a);}
@@ -288,9 +290,9 @@ public final class ClockStore {
         if(t.optBoolean("running")){put(t,"endElapsed",t.optLong("endElapsed")+change);put(t,"endWall",t.optLong("endWall")+change);}
         put(t,"remaining",target);schedule("timers",t);return true;
     }
-    void timerStart(JSONObject t,long duration) { put(t,"autoSilenced",false);t.remove("ringStartedElapsed"); put(t,"remaining",duration); put(t,"running",true); put(t,"paused",false); put(t,"ringing",false); put(t,"endElapsed",SystemClock.elapsedRealtime()+duration); put(t,"endWall",System.currentTimeMillis()+duration); schedule("timers",t); }
+    void timerStart(JSONObject t,long duration) { put(t,"autoSilenced",false);put(t,"missed",false);t.remove("ringStartedElapsed"); put(t,"remaining",duration); put(t,"running",true); put(t,"paused",false); put(t,"ringing",false); put(t,"endElapsed",SystemClock.elapsedRealtime()+duration); put(t,"endWall",System.currentTimeMillis()+duration); schedule("timers",t); }
     boolean autoDelete(JSONObject a){return !Schedule.repeats(a)&&a.optBoolean("autoDelete",false);}
-    void dismiss(String kind,JSONObject o) { if(o.optBoolean("ringing"))Automation.event(context,kind.equals("alarms")?Automation.DISMISSED:Automation.TIMER_DISMISSED,o); if(kind.equals("alarms")&&autoDelete(o)){remove(kind,o);return;} put(o,"ringing",false);put(o,"snoozeCount",0); if(kind.equals("timers")) {put(o,"running",false);put(o,"paused",false);put(o,"remaining",o.optLong("duration")); schedule(kind,o);} }
+    void dismiss(String kind,JSONObject o) { if(o.optBoolean("ringing"))Automation.event(context,kind.equals("alarms")?Automation.DISMISSED:Automation.TIMER_DISMISSED,o); if(kind.equals("alarms")&&autoDelete(o)){remove(kind,o);return;} put(o,"ringing",false);put(o,"snoozeCount",0); if(kind.equals("timers")) {put(o,"missed",false);put(o,"running",false);put(o,"paused",false);put(o,"remaining",o.optLong("duration")); schedule(kind,o);} }
     void snooze(JSONObject a,int minutes) { if(!new ClockSettings(context).canSnooze(a))return;Automation.event(context,Automation.SNOOZED,a);put(a,"snoozeCount",a.optInt("snoozeCount")+1);a.remove("ringStartedElapsed"); put(a,"ringing",false); put(a,"enabled",true); put(a,"snoozed",true); put(a,"next",System.currentTimeMillis()+minutes*60000L); schedule("alarms",a); }
     /** Undo of a single delete: back at its old position and re-armed; an alarm whose ring passed moves to its next one, an expired timer resets. */
     void restoreRemoved(String kind,JSONObject o,int index){
@@ -330,19 +332,29 @@ public final class ClockStore {
         long now=System.currentTimeMillis();
         for(JSONObject a:objects("alarms")) {
             if(reboot&&autoDelete(a)&&staleRing(a,boot)){remove("alarms",a);continue;}
-            if(a.optBoolean("enabled") && ((clockChanged&&!a.optBoolean("snoozed")&&!a.optBoolean("postponed"))||((reboot||clockChanged)&&a.optLong("next")<=now))) {
-                if(a.optLong("next")<=now&&autoDelete(a)){remove("alarms",a);continue;}
-                if(a.optLong("next")<=now) put(a,"missed",true);
-                if(!Schedule.repeats(a) && a.optLong("next")<=now) {put(a,"enabled",false);put(a,"next",0);} else advance(a,now);
+            // Without a reboot or clock change an overdue alarm means the app was stopped: ring if only just late, else report it.
+            long due=a.optLong("next");boolean past=due<=now,overdue=past&&(reboot||clockChanged||due<=now-MissedAlarm.GRACE);
+            if(a.optBoolean("enabled") && ((clockChanged&&!a.optBoolean("snoozed")&&!a.optBoolean("postponed"))||overdue)) {
+                if(past)MissedAlarm.missed(this,a,due);
+                if(past&&autoDelete(a)){remove("alarms",a);continue;}
+                if(past){put(a,"missed",true);put(a,"snoozed",false);put(a,"postponed",false);put(a,"snoozeCount",0);}
+                if(!Schedule.repeats(a) && past) {put(a,"enabled",false);put(a,"next",0);} else advance(a,now);
             } schedule("alarms",a);
         }
         for(JSONObject t:objects("timers")) {
             if(reboot&&t.optBoolean("running")) {
                 long left=t.optLong("endWall")-now;
                 if(left<=0){put(t,"running",false);put(t,"remaining",0);put(t,"missed",true);}else put(t,"endElapsed",SystemClock.elapsedRealtime()+left);
-            } schedule("timers",t);
+            }else if(t.optBoolean("running")&&SystemClock.elapsedRealtime()-t.optLong("endElapsed")>MissedAlarm.GRACE){put(t,"running",false);put(t,"remaining",0);put(t,"missed",true);}
+            schedule("timers",t);
         }
-        if(reboot) {put(data,"swRunning",false);put(data,"swStart",0);for(String k:List.of("alarms","timers"))for(JSONObject o:objects(k))if(staleRing(o,boot))put(o,"ringing",false);}
+        // The stopwatch keeps counting across a reboot, by the wall clock; a state without a usable start time pauses.
+        if(data.optBoolean("swRunning")){
+            long wall=data.optLong("swWall");
+            if(reboot){if(wall>0&&wall<=now)put(data,"swStart",SystemClock.elapsedRealtime()-(now-wall));else{put(data,"swRunning",false);put(data,"swStart",0);}}
+            else if(clockChanged)put(data,"swWall",now-(SystemClock.elapsedRealtime()-data.optLong("swStart")));
+        }
+        if(reboot) {for(String k:List.of("alarms","timers"))for(JSONObject o:objects(k))if(staleRing(o,boot))put(o,"ringing",false);}
         save(true);
         if(reboot)syncStopwatch();
         markBootSeen();

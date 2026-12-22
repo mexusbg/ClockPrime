@@ -93,7 +93,7 @@ final class WidgetChecks {
                 t.check(new ClockStore(t.context).objects("timers").stream().filter(x->!before.contains(x.optInt("id"))).count()==1,"Quick start reuses its idle timer instead of adding copies");
                 new ClockReceiver().onReceive(t.context,new Intent("CANCEL").putExtra("kind","timers").putExtra("id",quick.optInt("id")));
                 // Stopwatch: Start, then Pause and Lap, then Resume and Reset.
-                ClockStore sw=new ClockStore(t.context);for(String k:List.of("swRunning","swStart","swTotal","laps"))if(sw.data.has(k))ClockStore.put(stopwatchKeep,k,sw.data.opt(k));sw.stopwatchReset();sw.save(false);
+                ClockStore sw=new ClockStore(t.context);for(String k:List.of("swRunning","swStart","swTotal","swWall","laps"))if(sw.data.has(k))ClockStore.put(stopwatchKeep,k,sw.data.opt(k));sw.stopwatchReset();sw.save(false);
                 View zero=render(t.context,Widgets.stopwatch(t.context,new ClockStore(t.context)),220,170);t.check(t.context.getString(R.string.start).equals(text(zero,R.id.counter_primary))&&zero.findViewById(R.id.counter_secondary).getVisibility()==View.GONE,"Stopped stopwatch widget offers Start only");
                 new ClockReceiver().onReceive(t.context,new Intent("SW_RESUME"));new ClockReceiver().onReceive(t.context,new Intent("SW_LAP"));
                 View ticking=render(t.context,Widgets.stopwatch(t.context,new ClockStore(t.context)),220,170);

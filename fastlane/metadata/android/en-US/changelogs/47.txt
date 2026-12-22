@@ -1,0 +1,4 @@
+* New "Missed alarm" notification: when the phone was off, the app was stopped, or nobody answered the alarm.
+* An alarm no longer rings hours late when the app starts again.
+* Skipping an alarm snoozed past midnight no longer skips the next evening too.
+* The stopwatch keeps counting across a phone restart.

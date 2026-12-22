@@ -16,14 +16,14 @@ RepoType: git
 Repo: https://github.com/mexusbg/ClockPrime.git
 
 Builds:
-  - versionName: 0.13.9
-    versionCode: 46
-    commit: c8b5ff2bceef14dbb39d6aac6fde654acb8af4e8
+  - versionName: 0.13.10
+    versionCode: 47
+    commit: v0.13.10
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.13.9
-CurrentVersionCode: 46
+CurrentVersion: 0.13.10
+CurrentVersionCode: 47

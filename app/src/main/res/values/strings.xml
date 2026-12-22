@@ -59,7 +59,7 @@
   <string name="positive_duration">Choose a duration above zero</string>
   <string name="timer">Timer</string>
   <string name="finished">Finished</string>
-  <string name="finished_offline">Finished while phone was off</string>
+  <string name="finished_offline">Finished while ClockPrime wasn\'t running</string>
   <string name="counting_down">Counting down</string>
   <string name="pause">Pause</string>
   <string name="start">Start</string>
@@ -244,6 +244,13 @@
   <string name="alarm_replaced_title">Alarm stopped</string>
   <!-- %1$s: the alarm that was ringing; %2$s: the newer alarm -->
   <string name="alarm_replaced_text">%1$s stopped ringing when %2$s started.</string>
+  <!-- Notification category name -->
+  <string name="missed_channel">Missed alarms</string>
+  <string name="missed_title">Missed alarm</string>
+  <!-- %1$s: day, time and name of the alarm, e.g. "Today 7:00 AM · Work" -->
+  <string name="missed_text">%1$s didn\'t ring. The phone may have been off, or ClockPrime was stopped.</string>
+  <!-- %1$s: day, time and name of the alarm; %2$s: how long it rang, e.g. "10 minutes" -->
+  <string name="silenced_text">%1$s rang for %2$s without an answer and stopped.</string>
   <string name="skipped_channel">Overlapping alarms</string>
   <string name="health_title">Your alarms may not be heard</string>
   <string name="health_volume">Alarm volume is at its lowest</string>
